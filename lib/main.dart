@@ -3,6 +3,25 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(); // 🔥 Important for Firestore
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: DriverScreen(),
+    );
+  }
+}
 
 class DriverScreen extends StatefulWidget {
   const DriverScreen({super.key});
@@ -15,7 +34,7 @@ class _DriverScreenState extends State<DriverScreen> {
   GoogleMapController? _mapController;
   StreamSubscription<Position>? _positionStream;
 
-  LatLng _currentPosition = const LatLng(30.7333, 76.7794); // Default Chandigarh
+  LatLng _currentPosition = const LatLng(30.7333, 76.7794);
   bool _isOnline = false;
   double _speed = 0;
 
@@ -39,11 +58,10 @@ class _DriverScreenState extends State<DriverScreen> {
         distanceFilter: 5,
       ),
     ).listen((Position position) {
-
       setState(() {
         _currentPosition =
             LatLng(position.latitude, position.longitude);
-        _speed = position.speed * 3.6; // m/s to km/h
+        _speed = position.speed * 3.6;
       });
 
       if (_isOnline) {
@@ -68,10 +86,17 @@ class _DriverScreenState extends State<DriverScreen> {
     super.dispose();
   }
 
-  void _toggleOnline() {
+  void _toggleOnline() async {
     setState(() {
       _isOnline = !_isOnline;
     });
+
+    if (!_isOnline) {
+      await FirebaseFirestore.instance
+          .collection('buses')
+          .doc('bus_101')
+          .update({'status': 'offline'});
+    }
   }
 
   @override
@@ -80,7 +105,7 @@ class _DriverScreenState extends State<DriverScreen> {
       body: Stack(
         children: [
 
-          /// 🔵 GOOGLE MAP
+          /// GOOGLE MAP
           GoogleMap(
             initialCameraPosition: CameraPosition(
               target: _currentPosition,
@@ -98,7 +123,7 @@ class _DriverScreenState extends State<DriverScreen> {
             },
           ),
 
-          /// 🟣 TOP INFO PANEL
+          /// TOP INFO PANEL
           Positioned(
             top: 50,
             left: 20,
@@ -139,7 +164,7 @@ class _DriverScreenState extends State<DriverScreen> {
             ),
           ),
 
-          /// 🔵 BOTTOM CONTROL PANEL
+          /// BOTTOM CONTROL PANEL
           Positioned(
             bottom: 0,
             left: 0,
@@ -185,7 +210,6 @@ class _DriverScreenState extends State<DriverScreen> {
 
                   const SizedBox(height: 10),
 
-                  /// EXTRA OPTIONS
                   Row(
                     mainAxisAlignment:
                         MainAxisAlignment.spaceAround,
